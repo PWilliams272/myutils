@@ -2,16 +2,26 @@ import pandas as pd
 import numpy as np
 import datetime
 
-def kernel_smooth_with_uncertainty(df, x_col, y_col, yerr_col=None, bandwidth=1.0, kernel='gaussian', x_out=None):
+
+def kernel_smooth_with_uncertainty(
+    df,
+    x_col,
+    y_col,
+    yerr_col=None,
+    bandwidth=1.0,
+    kernel='gaussian',
+    x_out=None
+):
     x = df[x_col].values
     y = df[y_col].values
-    
-    # Robust conversion for datetime, date, or timedelta columns
+
+    # Conversion for datetime, date, or timedelta columns
     is_datetime = False
     base = None
     if np.issubdtype(x.dtype, np.datetime64):
+        # Convert to days since epoch
         is_datetime = True
-        x = pd.to_datetime(x).astype('int64') / 1e9 / 86400  # days since epoch
+        x = pd.to_datetime(x).astype('int64') / 1e9 / 86400
     elif np.issubdtype(x.dtype, np.timedelta64):
         x = pd.to_timedelta(x).astype('timedelta64[D]').astype(float)
     elif isinstance(x[0], (pd.Timestamp, pd.Timedelta)):
@@ -29,7 +39,8 @@ def kernel_smooth_with_uncertainty(df, x_col, y_col, yerr_col=None, bandwidth=1.
     if yerr_col is not None:
         yerr = df[yerr_col].values
     else:
-        yerr = np.ones_like(y, dtype=np.float64)  # Use equal weights if no yerr provided
+        # Use equal weights if no yerr provided
+        yerr = np.ones_like(y, dtype=np.float64)
 
     # Allow smoothing at arbitrary x_out points, including datetime
     if x_out is None:
@@ -39,9 +50,13 @@ def kernel_smooth_with_uncertainty(df, x_col, y_col, yerr_col=None, bandwidth=1.
         if is_datetime:
             # Convert x_out to numeric days since epoch or base
             if base is not None:
-                x_out_num = np.array([(pd.to_datetime(xi) - base).days for xi in x_out])
+                x_out_num = np.array(
+                    [(pd.to_datetime(xi) - base).days for xi in x_out]
+                )
             else:
-                x_out_num = pd.to_datetime(x_out).astype('int64') / 1e9 / 86400
+                x_out_num = (
+                    pd.to_datetime(x_out).astype('int64') / 1e9 / 86400
+                )
         else:
             x_out_num = x_out.astype(float)
 
@@ -57,7 +72,10 @@ def kernel_smooth_with_uncertainty(df, x_col, y_col, yerr_col=None, bandwidth=1.
             try:
                 kernel_weights = np.exp(-0.5 * (dists[mask] / bandwidth) ** 2)
             except Exception as e:
-                print(f"[DEBUG] Error in kernel_weights calculation at i={i}: {e}")
+                print(
+                    f"[DEBUG] Error in kernel_weights calculation at "
+                    f"i={i}: {e}"
+                )
         elif kernel in ['uniform', 'boxcar']:
             kernel_weights = (np.abs(dists[mask]) <= bandwidth).astype(float)
         else:
