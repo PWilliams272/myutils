@@ -27,7 +27,6 @@ dependencies = [
 
 [tool.setuptools]
 package-dir = {"" = "src"}
-packages = ["myutils"]
 include-package-data = true
 
 [tool.setuptools.packages.find]
